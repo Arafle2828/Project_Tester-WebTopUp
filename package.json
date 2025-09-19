@@ -1,0 +1,68 @@
+{
+  "name": "gametop-website",
+  "version": "1.0.0",
+  "description": "Modern full-stack website untuk layanan top-up game online",
+  "private": true,
+  "scripts": {
+    "setup": "npm run setup:frontend && npm run setup:backend && npm run db:setup",
+    "setup:frontend": "cd frontend && npm install",
+    "setup:backend": "cd backend && go mod download",
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev:backend": "cd backend && go run cmd/main.go",
+    "dev:watch": "concurrently \"npm run dev:backend:watch\" \"npm run dev:frontend\"",
+    "dev:backend:watch": "cd backend && air",
+    "build": "npm run build:frontend && npm run build:backend",
+    "build:frontend": "cd frontend && npm run build",
+    "build:backend": "cd backend && go build -o bin/server cmd/main.go",
+    "start": "concurrently \"npm run start:backend\" \"npm run start:frontend\"",
+    "start:frontend": "cd frontend && npm start",
+    "start:backend": "cd backend && ./bin/server",
+    "test": "npm run test:backend && npm run test:frontend",
+    "test:backend": "cd backend && go test ./...",
+    "test:frontend": "cd frontend && npm run test",
+    "lint": "npm run lint:backend && npm run lint:frontend",
+    "lint:backend": "cd backend && golangci-lint run",
+    "lint:frontend": "cd frontend && npm run lint",
+    "lint:fix": "npm run lint:frontend -- --fix",
+    "type-check": "cd frontend && npm run type-check",
+    "format": "npm run format:backend && npm run format:frontend",
+    "format:backend": "cd backend && gofmt -w .",
+    "format:frontend": "cd frontend && prettier --write .",
+    "db:setup": "echo 'Please run: psql -d your_db < backend/migrations/001_create_schema.sql'",
+    "db:seed": "echo 'Please run: psql -d your_db < backend/migrations/sample_data.sql'",
+    "db:migrate": "npm run db:setup",
+    "clean": "npm run clean:frontend && npm run clean:backend",
+    "clean:frontend": "cd frontend && rm -rf .next node_modules",
+    "clean:backend": "cd backend && rm -rf bin tmp",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/Project_Website-TopUpGame.git"
+  },
+  "keywords": [
+    "nextjs",
+    "golang",
+    "postgresql",
+    "typescript",
+    "game",
+    "topup",
+    "fullstack",
+    "web-development"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "workspaces": [
+    "frontend"
+  ]
+}
