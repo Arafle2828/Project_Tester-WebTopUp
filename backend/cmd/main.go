@@ -62,6 +62,10 @@ func main() {
 	topupHandler := handlers.NewTopupHandler(db)
 	paymentHandler := handlers.NewPaymentHandler(db)
 	contactHandler := handlers.NewContactHandler()
+	uploadHandler := handlers.NewUploadHandler("./uploads")
+
+	// Serve static files (uploaded images)
+	router.Static("/uploads", "./uploads")
 
 	// API routes
 	api := router.Group("/api/v1")
@@ -69,12 +73,28 @@ func main() {
 		// Health check
 		api.GET("/health", handlers.HealthCheck)
 
+		// Upload routes
+		upload := api.Group("/upload")
+		{
+			upload.POST("/image", uploadHandler.UploadImage)
+			upload.POST("/images", uploadHandler.UploadMultipleImages)
+			upload.DELETE("/image/:filename", uploadHandler.DeleteImage)
+			upload.GET("/image/:filename", uploadHandler.GetImageInfo)
+		}
+
 		// Games routes
 		games := api.Group("/games")
 		{
 			games.GET("", gameHandler.GetGames)
+			games.GET("/search", gameHandler.SearchGames)
+			games.GET("/suggestions", gameHandler.GetGameSuggestions)
+			games.GET("/filter-options", gameHandler.GetFilterOptions)
 			games.GET("/:id", gameHandler.GetGame)
 			games.GET("/:id/denominations", gameHandler.GetGameDenominations)
+			// Admin routes for games
+			games.POST("", gameHandler.CreateGame)
+			games.PUT("/:id", gameHandler.UpdateGame)
+			games.DELETE("/:id", gameHandler.DeleteGame)
 		}
 
 		// Top-up routes

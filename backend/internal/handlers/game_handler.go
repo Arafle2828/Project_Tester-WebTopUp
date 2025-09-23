@@ -363,3 +363,209 @@ func (h *GameHandler) DeleteDenomination(c *gin.Context) {
 		"message": "Denomination deleted successfully",
 	})
 }
+
+// SearchGames searches games with filters and pagination
+func (h *GameHandler) SearchGames(c *gin.Context) {
+	var filters models.SearchFilters
+
+	// Bind query parameters
+	if err := c.ShouldBindQuery(&filters); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error":   "Bad Request",
+			"message": "Invalid search parameters",
+		})
+		return
+	}
+
+	// Set default values
+	if filters.Page <= 0 {
+		filters.Page = 1
+	}
+	if filters.Limit <= 0 {
+		filters.Limit = 12
+	}
+	if filters.SortBy == "" {
+		filters.SortBy = "name"
+	}
+	if filters.SortOrder == "" {
+		filters.SortOrder = "asc"
+	}
+
+	// Build query
+	query := h.db.Model(&models.Game{}).Where("is_active = ?", true)
+
+	// Apply search filter
+	if filters.Query != "" {
+		query = query.Where("LOWER(name) LIKE LOWER(?) OR LOWER(description) LIKE LOWER(?)",
+			"%"+filters.Query+"%", "%"+filters.Query+"%")
+	}
+
+	// Apply category filter
+	if filters.Category != "" {
+		query = query.Where("category = ?", filters.Category)
+	}
+
+	// Apply publisher filter
+	if filters.Publisher != "" {
+		query = query.Where("publisher = ?", filters.Publisher)
+	}
+
+	// Apply price range filter
+	if filters.MinPrice > 0 {
+		query = query.Where("min_price >= ?", filters.MinPrice)
+	}
+	if filters.MaxPrice > 0 {
+		query = query.Where("max_price <= ? OR max_price = 0", filters.MaxPrice)
+	}
+
+	// Count total records
+	var total int64
+	if err := query.Count(&total).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error":   "Internal Server Error",
+			"message": "Failed to count games",
+		})
+		return
+	}
+
+	// Apply sorting
+	switch filters.SortBy {
+	case "name":
+		query = query.Order("name " + filters.SortOrder)
+	case "price":
+		query = query.Order("min_price " + filters.SortOrder)
+	case "popularity":
+		query = query.Order("popularity_score " + filters.SortOrder)
+	default:
+		query = query.Order("name asc")
+	}
+
+	// Apply pagination
+	offset := (filters.Page - 1) * filters.Limit
+	query = query.Offset(offset).Limit(filters.Limit)
+
+	// Execute query
+	var games []models.Game
+	if err := query.Preload("Denominations", "is_active = ?", true).Find(&games).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error":   "Internal Server Error",
+			"message": "Failed to fetch games",
+		})
+		return
+	}
+
+	// Calculate pagination info
+	totalPages := int((total + int64(filters.Limit) - 1) / int64(filters.Limit))
+	hasNext := filters.Page < totalPages
+	hasPrevious := filters.Page > 1
+
+	response := models.SearchResponse{
+		Games:       games,
+		Total:       total,
+		Page:        filters.Page,
+		Limit:       filters.Limit,
+		TotalPages:  totalPages,
+		HasNext:     hasNext,
+		HasPrevious: hasPrevious,
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"data":    response,
+	})
+}
+
+// GetFilterOptions returns available filter options
+func (h *GameHandler) GetFilterOptions(c *gin.Context) {
+	var categories []string
+	var publishers []string
+
+	// Get unique categories
+	if err := h.db.Model(&models.Game{}).
+		Where("is_active = ? AND category != ''", true).
+		Distinct("category").
+		Pluck("category", &categories).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error":   "Internal Server Error",
+			"message": "Failed to fetch categories",
+		})
+		return
+	}
+
+	// Get unique publishers
+	if err := h.db.Model(&models.Game{}).
+		Where("is_active = ? AND publisher != ''", true).
+		Distinct("publisher").
+		Pluck("publisher", &publishers).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error":   "Internal Server Error",
+			"message": "Failed to fetch publishers",
+		})
+		return
+	}
+
+	// Get price range
+	var minPrice, maxPrice int
+	h.db.Model(&models.Game{}).
+		Where("is_active = ?", true).
+		Select("MIN(min_price)").
+		Scan(&minPrice)
+	h.db.Model(&models.Game{}).
+		Where("is_active = ?", true).
+		Select("MAX(CASE WHEN max_price > 0 THEN max_price ELSE min_price END)").
+		Scan(&maxPrice)
+
+	priceRange := map[string]int{
+		"min": minPrice,
+		"max": maxPrice,
+	}
+
+	sortOptions := []models.SortOption{
+		{Value: "name", Label: "Name A-Z"},
+		{Value: "name_desc", Label: "Name Z-A"},
+		{Value: "price", Label: "Price Low to High"},
+		{Value: "price_desc", Label: "Price High to Low"},
+		{Value: "popularity", Label: "Most Popular"},
+	}
+
+	options := models.FilterOptions{
+		Categories:  categories,
+		Publishers:  publishers,
+		PriceRange:  priceRange,
+		SortOptions: sortOptions,
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"data":    options,
+	})
+}
+
+// GetGameSuggestions returns game suggestions for autocomplete
+func (h *GameHandler) GetGameSuggestions(c *gin.Context) {
+	query := c.Query("q")
+	if query == "" {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error":   "Bad Request",
+			"message": "Query parameter 'q' is required",
+		})
+		return
+	}
+
+	var games []models.Game
+	if err := h.db.Select("id, name, slug, icon, category").
+		Where("is_active = ? AND LOWER(name) LIKE LOWER(?)", true, "%"+query+"%").
+		Limit(10).
+		Find(&games).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error":   "Internal Server Error",
+			"message": "Failed to fetch suggestions",
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"data":    games,
+	})
+}

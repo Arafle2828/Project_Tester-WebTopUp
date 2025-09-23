@@ -5,6 +5,9 @@
 -- Enable UUID extension
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
+-- Enable trigram extension for full-text search
+CREATE EXTENSION IF NOT EXISTS "pg_trgm";
+
 -- Drop tables if they exist (for clean reinstall)
 DROP TABLE IF EXISTS transaction_logs CASCADE;
 DROP TABLE IF EXISTS transactions CASCADE;
@@ -19,7 +22,11 @@ CREATE TABLE games (
     slug VARCHAR(255) NOT NULL UNIQUE,
     description TEXT,
     icon VARCHAR(500),
+    category VARCHAR(100) NOT NULL DEFAULT 'action',
+    publisher VARCHAR(255),
     min_price INTEGER NOT NULL DEFAULT 0,
+    max_price INTEGER DEFAULT 0,
+    popularity_score INTEGER DEFAULT 0,
     is_active BOOLEAN DEFAULT true,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -81,6 +88,14 @@ CREATE TABLE transaction_logs (
 -- Create indexes for better performance
 CREATE INDEX idx_games_slug ON games(slug);
 CREATE INDEX idx_games_is_active ON games(is_active);
+CREATE INDEX idx_games_category ON games(category);
+CREATE INDEX idx_games_publisher ON games(publisher);
+CREATE INDEX idx_games_min_price ON games(min_price);
+CREATE INDEX idx_games_max_price ON games(max_price);
+CREATE INDEX idx_games_popularity_score ON games(popularity_score);
+CREATE INDEX idx_games_name_trgm ON games USING gin(name gin_trgm_ops);
+CREATE INDEX idx_games_description_trgm ON games USING gin(description gin_trgm_ops);
+CREATE INDEX idx_games_search_composite ON games(is_active, category, min_price, popularity_score);
 CREATE INDEX idx_denominations_game_id ON denominations(game_id);
 CREATE INDEX idx_denominations_is_active ON denominations(is_active);
 CREATE INDEX idx_payment_methods_type ON payment_methods(type);

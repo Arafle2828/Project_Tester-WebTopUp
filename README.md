@@ -1,14 +1,31 @@
 # 🎮 GameTop - Top Up Game Website
 
-Modern full-stack website untuk layanan top-up game online dengan teknologi terkini.
+Modern full-stack website untuk layanan top-up game online dengan fitur search & filter yang lengkap.
+
+## ✨ Features Terbaru
+
+### 🔍 Search & Filter System
+- **Real-time Search** - Pencarian game secara real-time dengan autocomplete
+- **Advanced Filtering** - Filter berdasarkan kategori, publisher, dan price range
+- **Smart Suggestions** - Saran pencarian yang cerdas dan responsif
+- **Pagination** - Navigasi halaman yang smooth dan efisien
+- **Sort Options** - Pengurutan berdasarkan nama, popularitas, dan harga
+
+### 🎯 Core Features
+- **Game Catalog** - Daftar lengkap game dengan informasi detail
+- **Top-up System** - Sistem top-up yang aman dan mudah
+- **Payment Integration** - Integrasi dengan berbagai metode pembayaran
+- **User Management** - Sistem manajemen pengguna yang komprehensif
+- **Admin Dashboard** - Panel admin untuk mengelola transaksi
 
 ## 🚀 Tech Stack
 
 ### Frontend
 - **Next.js 14** - React framework dengan App Router
-- **TypeScript** - Type-safe JavaScript
+- **TypeScript** - Type-safe JavaScript  
 - **Tailwind CSS** - Utility-first CSS framework
 - **Responsive Design** - Mobile-first approach
+- **API Integration** - Centralized API utility functions
 
 ### Backend  
 - **Go (Golang)** - High-performance backend
@@ -16,12 +33,13 @@ Modern full-stack website untuk layanan top-up game online dengan teknologi terk
 - **GORM** - Object-relational mapping
 - **JWT Authentication** - Secure token-based auth
 - **Rate Limiting** - API protection
+- **CORS Middleware** - Cross-origin request handling
 
 ### Database
-- **PostgreSQL** - Primary database
+- **PostgreSQL** - Primary database dengan full-text search
+- **Trigram Extension** - Advanced text search capabilities
+- **Optimized Indexes** - Fast query performance untuk search
 - **UUID Primary Keys** - Scalable identifiers
-- **Optimized Indexes** - Fast query performance
-- **Views & Triggers** - Advanced database features
 
 ## 📁 Project Structure
 
@@ -69,34 +87,211 @@ cd Project_Website-TopUpGame
 # Buat database PostgreSQL
 createdb gametop_db
 
-# Import schema
+# Import schema dan sample data
 cd backend/migrations
 psql -d gametop_db -f 001_create_schema.sql
-
-# Optional: Import sample data
 psql -d gametop_db -f sample_data.sql
 ```
 
-### 3. Backend Setup
+### 3. Environment Setup
 ```bash
-cd backend
+# Frontend environment
+cd frontend
+copy .env.example .env.local
+# Edit .env.local sesuai konfigurasi Anda
 
-# Copy environment template
-cp .env.example .env
-
-# Edit .env dengan konfigurasi database Anda
-# DB_USER, DB_PASSWORD, DB_NAME, etc.
-
-# Install dependencies
-go mod download
-
-# Run backend server
-go run cmd/main.go
+# Backend akan menggunakan default config atau environment variables
 ```
 
-Backend akan berjalan di `http://localhost:8080`
+### 4. Install Dependencies
+```bash
+# Frontend dependencies  
+cd frontend
+npm install
 
-### 4. Frontend Setup
+# Backend dependencies
+cd ../backend
+go mod download
+```
+
+### 5. Start Development Servers
+
+#### Option A: Manual Start
+```bash
+# Terminal 1 - Backend
+cd backend
+go run cmd/main.go
+
+# Terminal 2 - Frontend  
+cd frontend
+npm run dev
+```
+
+#### Option B: Automated Start (Windows)
+```bash
+# Menggunakan batch script
+start-dev.bat
+
+# Atau PowerShell script
+.\start-dev.ps1
+```
+
+### 6. Access Application
+- **Frontend**: http://localhost:3000
+- **Backend API**: http://localhost:8080
+- **API Docs**: http://localhost:8080/api/v1/health
+
+## 🔍 Search & Filter Features
+
+### Testing Search Functionality
+
+1. **Real-time Search**
+   - Buka http://localhost:3000
+   - Scroll ke section "Games"
+   - Ketik minimal 3 karakter untuk melihat autocomplete
+   - Coba keyword: "Mobile", "Legends", "PUBG"
+
+2. **Advanced Filtering**
+   - Gunakan filter panel di sebelah kiri
+   - Filter berdasarkan:
+     - Category (MOBA, RPG, FPS, etc.)
+     - Publisher (Moonton, Riot Games, etc.)
+     - Price Range (slider)
+   - Kombinasikan multiple filters
+
+3. **Pagination & Sorting**
+   - Navigasi antar halaman hasil
+   - Sort berdasarkan nama atau popularitas
+   - Lihat total hasil dan info pagination
+
+### API Endpoints untuk Testing
+
+```bash
+# Health Check
+curl http://localhost:8080/api/v1/health
+
+# Search Games
+curl "http://localhost:8080/api/v1/games/search?query=mobile&page=1&limit=12"
+
+# Get Filter Options
+curl http://localhost:8080/api/v1/games/filter-options
+
+# Get Suggestions
+curl "http://localhost:8080/api/v1/games/suggestions?q=mobile"
+```
+
+## 🛠️ Development
+
+### File Structure untuk Search & Filter
+
+```
+frontend/src/
+├── components/
+│   ├── SearchBar.tsx       # Real-time search dengan autocomplete
+│   ├── FilterPanel.tsx     # Advanced filtering interface  
+│   ├── Pagination.tsx      # Navigation pagination
+│   └── Games.tsx           # Main game display dengan integrasi
+├── utils/
+│   └── api.ts              # Centralized API functions
+└── types/
+    └── index.ts            # TypeScript definitions
+
+backend/internal/
+├── handlers/
+│   └── game_handler.go     # Search, filter, suggestions endpoints
+├── models/
+│   └── models.go           # Enhanced Game model
+└── database/
+    └── database.go         # PostgreSQL dengan trigram search
+```
+
+### Key Components
+
+1. **SearchBar Component**
+   - Debounced search (300ms)
+   - Real-time autocomplete
+   - Keyboard navigation support
+   - Mobile responsive design
+
+2. **FilterPanel Component**
+   - Category selection
+   - Publisher filtering
+   - Price range slider
+   - Sort options
+   - Collapsible sections
+
+3. **API Integration**
+   - Centralized API utilities
+   - Error handling
+   - Environment-based URLs
+   - TypeScript support
+
+## 🐛 Troubleshooting
+
+### Common Issues
+
+#### 1. API 404 Errors
+```bash
+# Pastikan backend server berjalan
+cd backend && go run cmd/main.go
+
+# Check API endpoint
+curl http://localhost:8080/api/v1/health
+```
+
+#### 2. Frontend Not Loading Data
+```bash
+# Restart Next.js dev server untuk apply config changes
+cd frontend
+npm run dev
+```
+
+#### 3. Database Connection Issues
+```sql
+-- Check database exists
+\l
+
+-- Check tables created
+\dt
+
+-- Verify sample data
+SELECT COUNT(*) FROM games;
+```
+
+#### 4. Port Conflicts
+- Backend default: port 8080
+- Frontend default: port 3000
+- PostgreSQL default: port 5432
+
+#### 5. CORS Issues
+Backend sudah dikonfigurasi dengan CORS middleware. Jika masih ada masalah:
+```go
+// Pastikan origin frontend sudah diallow di middleware/middleware.go
+config.AllowOrigins = []string{"http://localhost:3000"}
+```
+
+### Debug Mode
+
+#### Enable Detailed Logging
+```bash
+# Backend dengan debug logs
+cd backend
+GIN_MODE=debug go run cmd/main.go
+
+# Frontend dengan detailed errors
+cd frontend  
+npm run dev
+```
+
+#### Database Query Debugging
+```go
+// Di database/database.go, enable GORM logger:
+db.Logger = logger.Default.LogMode(logger.Info)
+```
+
+## 📚 API Documentation
+
+Untuk dokumentasi API lengkap, lihat file `API_TESTING.md`
 ```bash
 cd frontend
 

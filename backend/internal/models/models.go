@@ -9,15 +9,19 @@ import (
 
 // Game represents a game that supports top-up
 type Game struct {
-	ID          uuid.UUID `json:"id" gorm:"type:uuid;primary_key;default:gen_random_uuid()"`
-	Name        string    `json:"name" gorm:"not null;unique"`
-	Slug        string    `json:"slug" gorm:"not null;unique"`
-	Description string    `json:"description"`
-	Icon        string    `json:"icon"`
-	MinPrice    int       `json:"min_price" gorm:"not null"`
-	IsActive    bool      `json:"is_active" gorm:"default:true"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	ID              uuid.UUID `json:"id" gorm:"type:uuid;primary_key;default:gen_random_uuid()"`
+	Name            string    `json:"name" gorm:"not null;unique"`
+	Slug            string    `json:"slug" gorm:"not null;unique"`
+	Description     string    `json:"description"`
+	Icon            string    `json:"icon"`
+	Category        string    `json:"category" gorm:"not null;default:'action'"`
+	Publisher       string    `json:"publisher"`
+	MinPrice        int       `json:"min_price" gorm:"not null"`
+	MaxPrice        int       `json:"max_price" gorm:"default:0"`
+	PopularityScore int       `json:"popularity_score" gorm:"default:0"`
+	IsActive        bool      `json:"is_active" gorm:"default:true"`
+	CreatedAt       time.Time `json:"created_at"`
+	UpdatedAt       time.Time `json:"updated_at"`
 
 	// Relationships
 	Denominations []Denomination `json:"denominations" gorm:"foreignKey:GameID"`
@@ -36,6 +40,44 @@ type Denomination struct {
 
 	// Relationships
 	Game Game `json:"game" gorm:"constraint:OnUpdate:CASCADE,OnDelete:CASCADE;"`
+}
+
+// SearchFilters represents search and filter parameters
+type SearchFilters struct {
+	Query     string `json:"query" form:"query"`
+	Category  string `json:"category" form:"category"`
+	Publisher string `json:"publisher" form:"publisher"`
+	MinPrice  int    `json:"min_price" form:"min_price"`
+	MaxPrice  int    `json:"max_price" form:"max_price"`
+	SortBy    string `json:"sort_by" form:"sort_by"`       // name, price, popularity
+	SortOrder string `json:"sort_order" form:"sort_order"` // asc, desc
+	Page      int    `json:"page" form:"page"`
+	Limit     int    `json:"limit" form:"limit"`
+}
+
+// SearchResponse represents the response for search API
+type SearchResponse struct {
+	Games       []Game `json:"games"`
+	Total       int64  `json:"total"`
+	Page        int    `json:"page"`
+	Limit       int    `json:"limit"`
+	TotalPages  int    `json:"total_pages"`
+	HasNext     bool   `json:"has_next"`
+	HasPrevious bool   `json:"has_previous"`
+}
+
+// FilterOptions represents available filter options
+type FilterOptions struct {
+	Categories  []string       `json:"categories"`
+	Publishers  []string       `json:"publishers"`
+	PriceRange  map[string]int `json:"price_range"`
+	SortOptions []SortOption   `json:"sort_options"`
+}
+
+// SortOption represents a sorting option
+type SortOption struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
 }
 
 // PaymentMethod represents available payment methods
